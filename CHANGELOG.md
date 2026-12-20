@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.1
+
+**Connecting an account pointed to a token that cannot read limits.** The
+paste prompt and the README said to create a token with `claude setup-token`,
+but that token is inference-only and the usage endpoint needs the
+`user:profile` scope, so percentages stayed estimates. The README now has a
+three-step guide to connecting through the Claude Code sign-in (`claude`, then
+`/login`), and the prompts point there. The README also named two commands
+that do not exist; they are **Connect Account** and **Disconnect Account**.
+
 ## 0.13.0
 
 **Idle Claude Code sessions can give their memory back.** Each session keeps

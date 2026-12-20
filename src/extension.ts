@@ -267,7 +267,7 @@ export function activate(context: vscode.ExtensionContext): void {
         `Session unloading    : ${unloader.debug}`,
         '',
         source === 'none'
-          ? 'No Claude Code credential could be read. On macOS the keychain prompts the first time VS Code reads it - if that prompt was dismissed, quit VS Code, reopen, and choose Always Allow. Otherwise use Claude Usage: Paste Account Token.'
+          ? 'No Claude Code credential could be read. On macOS the keychain prompts the first time VS Code reads it - if that prompt was dismissed, quit VS Code, reopen, and choose Always Allow. Otherwise sign in to Claude Code: run claude, then /login.'
           : 'A credential was found. If percentages are still missing, the error above explains why.'
       ];
       const channel = vscode.window.createOutputChannel('Claude Usage');
@@ -342,7 +342,7 @@ export function activate(context: vscode.ExtensionContext): void {
     // is genuinely no credential to find.
     if (!report && cfg.source !== 'transcripts' && (await api.source()) === 'none') {
       const choice = await vscode.window.showInformationMessage(
-        'Claude Code Usage: no Claude Code sign-in found, so limit percentages are unavailable. Sign in with Claude Code, or paste a token.',
+        'Claude Code Usage: no Claude Code sign-in found, so limit percentages are unavailable. Sign in to Claude Code: run claude, then /login.',
         'Paste token', 'Not now'
       );
       if (choice === 'Paste token') { await vscode.commands.executeCommand('claudeUsage.connect'); }

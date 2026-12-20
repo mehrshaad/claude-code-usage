@@ -58,7 +58,19 @@ Only bytes appended since the last pass are parsed, so a refresh costs a few mil
 
 So percentages come from your account, the same source `/usage` reads — using the Claude Code sign-in already on this machine. There is nothing to set up: if you are signed in to Claude Code, the session and weekly gauges match `/usage` exactly, including the per-model weekly figures. macOS asks once for keychain access the first time VS Code reads it.
 
-If no sign-in can be found (or the store is unreadable), **Claude Usage: Paste Account Token** takes a token from `claude setup-token` and keeps it in VS Code's encrypted secret storage.
+### Connecting your account
+
+The extension uses the token Claude Code saves when you sign in. You never copy a token by hand.
+
+1. **Sign in to Claude Code.** In any terminal, run `claude`, type `/login`, choose your Claude subscription account (Pro or Max) and finish in the browser. If `/usage` already works in Claude Code, you are signed in: skip to step 3.
+2. **Reload VS Code** with **Developer: Reload Window**. On macOS, VS Code asks for keychain access the first time; choose **Always Allow**.
+3. **Check it.** The status bar shows a plain percentage, such as `14%`, not `~14%`. **Claude Usage: Show Diagnostics** shows **Credential found** as `claude-code` and **Percentage source** as `account`.
+
+Claude Code keeps the sign-in in the macOS keychain, or in `~/.claude/.credentials.json` on Windows and Linux (under `CLAUDE_CONFIG_DIR` if you set it). It renews the token itself, so the connection lasts as long as you stay signed in.
+
+**Do not use `claude setup-token` for this.** Its long-lived token, also the one read from `CLAUDE_CODE_OAUTH_TOKEN`, is limited to inference. Reading usage needs the `user:profile` scope, so the usage endpoint refuses it ([anthropics/claude-code#81015](https://github.com/anthropics/claude-code/issues/81015)). The extension saves it, but percentages stay estimates.
+
+**Claude Usage: Connect Account** stores a token you paste in VS Code's encrypted secret storage, and **Claude Usage: Disconnect Account** removes it. A pasted token only works if it has the `user:profile` scope, and those come from a Claude Code sign-in and expire, so signing in on this machine is the route that keeps working.
 
 ### Estimates without an account
 
@@ -135,8 +147,8 @@ Full list with descriptions: **Settings → Extensions → Claude Code Usage Met
 | `Claude Usage: Open Dashboard` | Reveal the side panel |
 | `Claude Usage: Refresh Now` | Force a rescan pass |
 | `Claude Usage: Cycle Status Bar Metric` | Switch block / week / today / session |
-| `Claude Usage: Paste Account Token (fallback)` | Only needed when no Claude Code sign-in is found |
-| `Claude Usage: Remove Pasted Token` | Forget a pasted token |
+| `Claude Usage: Connect Account` | Paste a token when no Claude Code sign-in is found (see [Connecting your account](#connecting-your-account)) |
+| `Claude Usage: Disconnect Account` | Forget a pasted token |
 | `Claude Usage: Toggle Cost Display` | Show or hide dollar figures |
 | `Claude Usage: Unload Session in Active Terminal` | Free the active terminal's session now |
 | `Claude Usage: Copy Stats to Clipboard` | Copy the current summary |

@@ -91,7 +91,7 @@ export class UsageApi {
   async connect(): Promise<boolean> {
     const value = await vscode.window.showInputBox({
       title: 'Connect Claude account',
-      prompt: 'Paste a Claude Code OAuth token. Create one with: claude setup-token',
+      prompt: 'Paste a Claude Code OAuth token with the user:profile scope. Tokens from claude setup-token cannot read usage; signing in with /login in Claude Code is the reliable route.',
       password: true,
       ignoreFocusOut: true,
       placeHolder: 'sk-ant-oat…'
