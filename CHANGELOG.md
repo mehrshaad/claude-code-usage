@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.14.0
+
+**The meter shows inside Claude Code.** Claude Code's status line, the row
+under its prompt, now shows the 5-hour limit, or the weekly limit on accounts
+without a 5-hour window, in the status bar's meter style:
+`5h █████▏░░░░  51% · 2h35m`. The figures are Claude Code's own, so they match
+`/usage`. A status line you already had keeps running with the same input and
+stays above the meter. Only the `statusLine` entry of `~/.claude/settings.json`
+is written, and turning **Show in Claude Code** off, or uninstalling the
+extension, puts back what was there byte for byte. On by default.
+
+**Session unloading is on by default.** Idle sessions in this window's
+terminals give their memory back after 30 minutes, and `/clear` restarts the
+process (Windows). **Unload idle sessions** in the settings panel turns it off.
+
 ## 0.13.1
 
 **Connecting an account pointed to a token that cannot read limits.** The

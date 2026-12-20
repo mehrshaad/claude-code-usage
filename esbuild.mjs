@@ -4,12 +4,12 @@ const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
 const ctx = await esbuild.context({
-  entryPoints: ['src/extension.ts'],
+  entryPoints: ['src/extension.ts', 'src/uninstall.ts'],
   bundle: true,
   format: 'cjs',
   platform: 'node',
   target: 'node18',
-  outfile: 'out/extension.js',
+  outdir: 'out',
   external: ['vscode'],
   sourcemap: !production,
   minify: production,
