@@ -38,7 +38,8 @@ export const SECTIONS = [
   { id: 'cost', label: 'Cost' },
   { id: 'panel', label: 'Panel' },
   { id: 'runtime', label: 'Runtime' },
-  { id: 'notifications', label: 'Notifications' }
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'sessions', label: 'Session memory' }
 ];
 
 const onOff = (labels: [string, string]) => [
@@ -128,7 +129,12 @@ export const SETTINGS: SettingSpec[] = [
 
   // Notifications
   { key: 'notifications.enabled', section: 'notifications', label: 'Warn at thresholds', kind: 'toggle', dimIf: 'noPercent', help: 'needs a percentage to warn against' },
-  { key: 'notifications.thresholds', section: 'notifications', label: 'Thresholds', kind: 'list', parent: 'notifications.enabled', depth: 1 }
+  { key: 'notifications.thresholds', section: 'notifications', label: 'Thresholds', kind: 'list', parent: 'notifications.enabled', depth: 1 },
+
+  // Session memory
+  { key: 'unload.enabled', section: 'sessions', label: 'Unload idle sessions', kind: 'toggle', help: 'Windows; sessions in this window\'s terminals' },
+  { key: 'unload.idleMinutes', section: 'sessions', label: 'Unload after idle', kind: 'stepper', min: 0, max: 1440, parent: 'unload.enabled', depth: 1, help: 'minutes, 0 = never' },
+  { key: 'unload.restartAfterClear', section: 'sessions', label: 'Restart fresh after /clear', kind: 'toggle', parent: 'unload.enabled', depth: 1, help: '/clear keeps the old conversation in memory' }
 ];
 
 export interface SettingState {
