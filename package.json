@@ -2,7 +2,7 @@
   "name": "claude-code-meter",
   "displayName": "Claude Code Meter - Usage & Limits",
   "description": "Live Claude Code usage in your status bar: session and weekly rate-limit meter, token and cost tracking, per-model and per-session breakdown. Real limit percentages from your Claude account, not estimates.",
-  "version": "0.12.3",
+  "version": "0.13.0",
   "publisher": "Mehrshad",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -73,6 +73,11 @@
       ]
     },
     "commands": [
+      {
+        "command": "claudeUsage.unloadSession",
+        "title": "Unload Session in Active Terminal",
+        "category": "Claude Usage"
+      },
       {
         "command": "claudeUsage.openDashboard",
         "title": "Open Dashboard",
@@ -481,6 +486,22 @@
             90
           ],
           "description": "Percentages that trigger a warning."
+        },
+        "claudeUsage.unload.enabled": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Free the memory Claude Code sessions hold by ending their process while the conversation stays on disk. Applies to sessions running in this window's terminals, on Windows. An unloaded session resumes (`claude --resume`) when you focus its terminal again."
+        },
+        "claudeUsage.unload.idleMinutes": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "markdownDescription": "Unload a session after it has waited this many minutes for you. `0` never unloads for idleness. Requires `#claudeUsage.unload.enabled#`."
+        },
+        "claudeUsage.unload.restartAfterClear": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Restart the Claude Code process right after `/clear`, so the cleared conversation leaves memory too (`/clear` keeps it inside the running process). Anything typed in the few seconds it takes is lost. Requires `#claudeUsage.unload.enabled#`."
         },
         "claudeUsage.dashboard.gaugeStyle": {
           "type": "string",

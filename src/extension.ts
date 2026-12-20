@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as vscode from 'vscode';
 import { buildSnapshot, emptyTotals, filterEvents } from './aggregate';
-import { readConfig, resolveProjectsDir } from './config';
+import { readConfig, resolveClaudeDir, resolveProjectsDir } from './config';
 import type { Config } from './config';
 import { costOf, priceFor } from './pricing';
 import { Scanner } from './scanner';
@@ -11,6 +11,7 @@ import { UsageApi, lastKeychainError } from './usageApi';
 import type { UsageReport } from './usageApi';
 import type { Snapshot, Totals } from './types';
 import { resetSetting, writeSetting } from './settings';
+import { SessionUnloader } from './unloader';
 
 export function activate(context: vscode.ExtensionContext): void {
   let cfg = readConfig();
@@ -25,6 +26,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const api = new UsageApi(context.secrets);
   const statusBar = new StatusBar(cfg);
   const dashboard = new DashboardView(context.extensionUri, cfg);
+  const unloader = new SessionUnloader(resolveClaudeDir(cfg), cfg.unload, context.workspaceState);
   statusBar.setScanning();
 
   let watcher: fs.FSWatcher | undefined;
@@ -204,6 +206,9 @@ export function activate(context: vscode.ExtensionContext): void {
       await refresh();
     }),
     vscode.commands.registerCommand('claudeUsage.cycleMetric', () => statusBar.cycle()),
+    vscode.commands.registerCommand('claudeUsage.unloadSession', async () => {
+      void vscode.window.showInformationMessage(`Claude usage: ${await unloader.unloadActive()}`);
+    }),
     vscode.commands.registerCommand('claudeUsage.connect', async () => {
       if (!(await api.connect())) { return; }
       await refreshAccount();
@@ -259,6 +264,7 @@ export function activate(context: vscode.ExtensionContext): void {
         `Project filter       : ${cfg.projectFilter}${cfg.projectFilter === 'currentWorkspace' ? ` (workspace: ${workspaceName ?? 'none'})` : ''}`,
         `30-day history       : ${historySummary(snapshot)}`,
         `Chart render         : ${dashboard.chartReport}`,
+        `Session unloading    : ${unloader.debug}`,
         '',
         source === 'none'
           ? 'No Claude Code credential could be read. On macOS the keychain prompts the first time VS Code reads it - if that prompt was dismissed, quit VS Code, reopen, and choose Always Allow. Otherwise use Claude Usage: Paste Account Token.'
@@ -301,6 +307,7 @@ export function activate(context: vscode.ExtensionContext): void {
       cfg = readConfig();
       statusBar.updateConfig(cfg);
       dashboard.updateConfig(cfg);
+      unloader.update(resolveClaudeDir(cfg), cfg.unload);
       if (resolveProjectsDir(cfg) !== previousDir) {
         scanner = new Scanner(resolveProjectsDir(cfg));
       }
@@ -322,7 +329,8 @@ export function activate(context: vscode.ExtensionContext): void {
       if (tickTimer) { clearInterval(tickTimer); }
       if (apiTimer) { clearInterval(apiTimer); }
     }),
-    statusBar
+    statusBar,
+    unloader
   );
 
   startWatch();

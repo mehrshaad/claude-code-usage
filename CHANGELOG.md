@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.0
+
+**Idle Claude Code sessions can give their memory back.** Each session keeps
+its process and MCP servers running while it waits, about 250–500 MB, and
+`/clear` frees none of it: the cleared conversation stays in the process for
+the rewind menu. With `claudeUsage.unload.enabled` on (Windows, off by
+default), a session in this window's terminals that has been idle past
+`claudeUsage.unload.idleMinutes` (30) exits through two Ctrl+C, keeping its
+transcript, and resumes in the same terminal when that terminal is focused.
+After `/clear`, the process restarts fresh in the same terminal. Sessions that
+are working, in the terminal in view, or running a command such as a dev
+server are left alone, and nothing is ever killed.
+
 ## 0.12.3
 
 **The account disconnected on networks with slow IPv4 and broken IPv6.**

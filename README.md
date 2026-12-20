@@ -70,6 +70,23 @@ Without a sign-in the extension still works — tokens, cost, burn rate, per-mod
 
 Costs use the published per-million-token API rates, including cache write and read multipliers. On a subscription the dollar figure is notional — what the same traffic would cost on the API. Turn it off with `claudeUsage.cost.enabled`, or override rates per model with `claudeUsage.cost.pricing`.
 
+## Session memory (Windows)
+
+Every Claude Code session keeps its whole process running while it waits for you: the `claude` process and each MCP server it started, typically 250–500 MB together. `/clear` does not give any of it back: the cleared conversation stays inside the running process, so it can be restored from the rewind menu.
+
+Turn on `claudeUsage.unload.enabled` and the extension frees that memory for sessions running in this window's terminals:
+
+- **Idle sessions are unloaded.** A session that has waited for you longer than `claudeUsage.unload.idleMinutes` exits, the way two Ctrl+C would end it. The conversation stays on disk. Focus the terminal again and it runs `claude --resume <id>` there, with the flags the session was started with.
+- **`/clear` restarts the process.** Right after `/clear` (once its start-up hooks finish, a few seconds), the session exits and a fresh `claude` starts in the same terminal. Anything typed in those seconds is lost.
+
+It leaves a session alone when:
+
+- it is working, or it is the terminal you are looking at;
+- it runs a command, such as a background dev server, that exiting would stop;
+- it does not exit on Ctrl+C (it is never killed).
+
+What it does is logged in the **Claude Usage: Sessions** output channel.
+
 ## Settings
 
 | Setting | Default | What it does |
@@ -105,6 +122,9 @@ Costs use the published per-million-token API rates, including cache write and r
 | `claudeUsage.cost.pricing` | `{}` | Per-model rate overrides |
 | `claudeUsage.dashboard.accentColor` | `#D97757` | Accent colour for gauges |
 | `claudeUsage.notifications.thresholds` | `[75, 90]` | Percentages that raise a warning |
+| `claudeUsage.unload.enabled` | `false` | Unload idle Claude Code sessions to free memory (Windows) |
+| `claudeUsage.unload.idleMinutes` | `30` | Minutes a session waits for you before it is unloaded (`0` = never) |
+| `claudeUsage.unload.restartAfterClear` | `true` | Restart the process right after `/clear` |
 
 Full list with descriptions: **Settings → Extensions → Claude Code Usage Meter**.
 
@@ -118,6 +138,7 @@ Full list with descriptions: **Settings → Extensions → Claude Code Usage Met
 | `Claude Usage: Paste Account Token (fallback)` | Only needed when no Claude Code sign-in is found |
 | `Claude Usage: Remove Pasted Token` | Forget a pasted token |
 | `Claude Usage: Toggle Cost Display` | Show or hide dollar figures |
+| `Claude Usage: Unload Session in Active Terminal` | Free the active terminal's session now |
 | `Claude Usage: Copy Stats to Clipboard` | Copy the current summary |
 | `Claude Usage: Calibrate Estimate from /usage` | Derive the ceiling from a percentage Claude reports |
 | `Claude Usage: Full Rescan (clear cache)` | Rebuild from disk |

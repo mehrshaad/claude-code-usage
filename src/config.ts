@@ -55,6 +55,7 @@ export interface Config {
     accentColor: string;
   };
   notifications: { enabled: boolean; thresholds: number[] };
+  unload: { enabled: boolean; idleMinutes: number; restartAfterClear: boolean };
 }
 
 export function readConfig(): Config {
@@ -115,11 +116,19 @@ export function readConfig(): Config {
     notifications: {
       enabled: g('notifications.enabled', true),
       thresholds: g('notifications.thresholds', [75, 90])
+    },
+    unload: {
+      enabled: g('unload.enabled', false),
+      idleMinutes: g('unload.idleMinutes', 30),
+      restartAfterClear: g('unload.restartAfterClear', true)
     }
   };
 }
 
+export function resolveClaudeDir(cfg: Config): string {
+  return cfg.claudeDir || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+}
+
 export function resolveProjectsDir(cfg: Config): string {
-  const base = cfg.claudeDir || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
-  return path.join(base, 'projects');
+  return path.join(resolveClaudeDir(cfg), 'projects');
 }
