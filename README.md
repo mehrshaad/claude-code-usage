@@ -86,7 +86,7 @@ Costs use the published per-million-token API rates, including cache write and r
 
 Every Claude Code session keeps its whole process running while it waits for you: the `claude` process and each MCP server it started, typically 250–500 MB together. `/clear` does not give any of it back: the cleared conversation stays inside the running process, so it can be restored from the rewind menu.
 
-Turn on `claudeUsage.unload.enabled` and the extension frees that memory for sessions running in this window's terminals:
+The extension frees that memory for sessions running in this window's terminals. It is on by default; turn it off with `claudeUsage.unload.enabled`:
 
 - **Idle sessions are unloaded.** A session that has waited for you longer than `claudeUsage.unload.idleMinutes` exits, the way two Ctrl+C would end it. The conversation stays on disk. Focus the terminal again and it runs `claude --resume <id>` there, with the flags the session was started with.
 - **`/clear` restarts the process.** Right after `/clear` (once its start-up hooks finish, a few seconds), the session exits and a fresh `claude` starts in the same terminal. Anything typed in those seconds is lost.
@@ -98,6 +98,26 @@ It leaves a session alone when:
 - it does not exit on Ctrl+C (it is never killed).
 
 What it does is logged in the **Claude Usage: Sessions** output channel.
+
+## In Claude Code
+
+The meter also shows inside Claude Code, in its status line: the row under the prompt.
+
+```
+5h █████▏░░░░  51% · 2h35m
+```
+
+It shows the 5-hour limit, or the weekly limit (`week`) on accounts without a 5-hour window. It turns yellow and red at the status bar's warning and danger levels, and uses the status bar's meter style and width (styles drawn from the extension's own font fall back to half-step blocks in a terminal). The figures come from Claude Code itself, so they match `/usage`. They appear after the session's first reply, on Pro, Max and Ultra plans.
+
+It is on by default. Turn it off with **Show in Claude Code** in the settings panel, or `claudeUsage.claudeStatusLine.enabled`.
+
+How it fits in:
+
+- **It writes one setting.** The extension sets `statusLine` in `~/.claude/settings.json` to a small script it keeps in `~/.claude/claude-code-meter/`. Only that entry changes; the rest of the file stays byte for byte as it was.
+- **Your status line keeps working.** If you already had one, the script runs it first with exactly the same input and shows its output unchanged, then adds the meter below it.
+- **Off puts it back.** Turning the setting off, or uninstalling the extension, restores the status line you had before, byte for byte, or removes the entry if there was none.
+- **Something else can take over.** If another tool replaces the status line later, the extension leaves it alone when turned off, and wraps the new one the next time VS Code starts with the setting on.
+- A `statusLine` in a project's `.claude/settings.json` overrides the user one, so the meter does not show in that project. With `disableAllHooks` on, Claude Code runs no status line at all.
 
 ## Settings
 
@@ -134,7 +154,8 @@ What it does is logged in the **Claude Usage: Sessions** output channel.
 | `claudeUsage.cost.pricing` | `{}` | Per-model rate overrides |
 | `claudeUsage.dashboard.accentColor` | `#D97757` | Accent colour for gauges |
 | `claudeUsage.notifications.thresholds` | `[75, 90]` | Percentages that raise a warning |
-| `claudeUsage.unload.enabled` | `false` | Unload idle Claude Code sessions to free memory (Windows) |
+| `claudeUsage.claudeStatusLine.enabled` | `true` | Show the limit meter in Claude Code's status line |
+| `claudeUsage.unload.enabled` | `true` | Unload idle Claude Code sessions to free memory (Windows) |
 | `claudeUsage.unload.idleMinutes` | `30` | Minutes a session waits for you before it is unloaded (`0` = never) |
 | `claudeUsage.unload.restartAfterClear` | `true` | Restart the process right after `/clear` |
 

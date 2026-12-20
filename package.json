@@ -2,7 +2,7 @@
   "name": "claude-code-meter",
   "displayName": "Claude Code Meter - Usage & Limits",
   "description": "Live Claude Code usage in your status bar: session and weekly rate-limit meter, token and cost tracking, per-model and per-session breakdown. Real limit percentages from your Claude account, not estimates.",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "publisher": "Mehrshad",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -487,9 +487,14 @@
           ],
           "description": "Percentages that trigger a warning."
         },
+        "claudeUsage.claudeStatusLine.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the limit meter in Claude Code's status line, the row under its prompt: the 5-hour limit, or the weekly limit on accounts without a 5-hour window. Uses the meter style, width, colours and thresholds of `#claudeUsage.statusBar.meterStyle#`. A status line you already had keeps running and stays above the meter. Turning this off, or uninstalling the extension, puts that status line back. Writes `statusLine` in `~/.claude/settings.json`."
+        },
         "claudeUsage.unload.enabled": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "markdownDescription": "Free the memory Claude Code sessions hold by ending their process while the conversation stays on disk. Applies to sessions running in this window's terminals, on Windows. An unloaded session resumes (`claude --resume`) when you focus its terminal again."
         },
         "claudeUsage.unload.idleMinutes": {
@@ -581,6 +586,7 @@
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit",
     "vscode:prepublish": "npm run typecheck && node esbuild.mjs --production",
+    "vscode:uninstall": "node ./out/uninstall.js",
     "package": "vsce package"
   },
   "devDependencies": {

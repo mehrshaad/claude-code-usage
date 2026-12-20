@@ -71,6 +71,7 @@ export const SETTINGS: SettingSpec[] = [
 
   // Status bar
   { key: 'statusBar.enabled', section: 'statusBar', label: 'Show in status bar', kind: 'toggle' },
+  { key: 'claudeStatusLine.enabled', section: 'statusBar', label: 'Show in Claude Code', kind: 'toggle', help: 'meter row under the Claude Code prompt' },
   { key: 'statusBar.metric', section: 'statusBar', label: 'Metric', kind: 'dropdown', parent: 'statusBar.enabled', depth: 1, options: [
     { value: 'block', label: 'Session' }, { value: 'week', label: 'Week' },
     { value: 'today', label: 'Today' }, { value: 'session', label: 'Active session' }

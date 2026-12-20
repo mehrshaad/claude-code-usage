@@ -56,6 +56,7 @@ export interface Config {
   };
   notifications: { enabled: boolean; thresholds: number[] };
   unload: { enabled: boolean; idleMinutes: number; restartAfterClear: boolean };
+  claudeStatusLine: { enabled: boolean };
 }
 
 export function readConfig(): Config {
@@ -118,9 +119,12 @@ export function readConfig(): Config {
       thresholds: g('notifications.thresholds', [75, 90])
     },
     unload: {
-      enabled: g('unload.enabled', false),
+      enabled: g('unload.enabled', true),
       idleMinutes: g('unload.idleMinutes', 30),
       restartAfterClear: g('unload.restartAfterClear', true)
+    },
+    claudeStatusLine: {
+      enabled: g('claudeStatusLine.enabled', true)
     }
   };
 }

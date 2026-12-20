@@ -12,6 +12,7 @@ import type { UsageReport } from './usageApi';
 import type { Snapshot, Totals } from './types';
 import { resetSetting, writeSetting } from './settings';
 import { SessionUnloader } from './unloader';
+import * as claudeStatusLine from './claudeStatusLine';
 
 export function activate(context: vscode.ExtensionContext): void {
   let cfg = readConfig();
@@ -28,6 +29,34 @@ export function activate(context: vscode.ExtensionContext): void {
   const dashboard = new DashboardView(context.extensionUri, cfg);
   const unloader = new SessionUnloader(resolveClaudeDir(cfg), cfg.unload, context.workspaceState);
   statusBar.setScanning();
+
+  // The meter row in Claude Code's own status line. Re-applied on every start
+  // and settings change: it is idempotent and only writes when something differs.
+  let statusLineState = 'not applied yet';
+  let statusLineWarned = false;
+  const syncClaudeStatusLine = () => {
+    const dir = resolveClaudeDir(cfg);
+    try {
+      statusLineState = cfg.claudeStatusLine.enabled
+        ? claudeStatusLine.install(dir, vscode.Uri.joinPath(context.extensionUri, 'media', 'claude-statusline').fsPath, {
+          style: cfg.statusBar.meterStyle,
+          width: cfg.statusBar.meterWidth,
+          warn: cfg.statusBar.warnThreshold,
+          danger: cfg.statusBar.dangerThreshold,
+          colors: cfg.statusBar.useColors
+        })
+        : claudeStatusLine.remove(dir);
+    } catch (e) {
+      statusLineState = `left unchanged: ${(e as Error).message}`;
+      if (!statusLineWarned) {
+        statusLineWarned = true;
+        void vscode.window.showWarningMessage(
+          `Claude usage: the meter could not be added to Claude Code's status line, so ${dir}/settings.json was left unchanged. ${(e as Error).message}`
+        );
+      }
+    }
+  };
+  syncClaudeStatusLine();
 
   let watcher: fs.FSWatcher | undefined;
   let watchTimer: NodeJS.Timeout | undefined;
@@ -265,6 +294,7 @@ export function activate(context: vscode.ExtensionContext): void {
         `30-day history       : ${historySummary(snapshot)}`,
         `Chart render         : ${dashboard.chartReport}`,
         `Session unloading    : ${unloader.debug}`,
+        `Claude Code meter    : ${statusLineState}`,
         '',
         source === 'none'
           ? 'No Claude Code credential could be read. On macOS the keychain prompts the first time VS Code reads it - if that prompt was dismissed, quit VS Code, reopen, and choose Always Allow. Otherwise sign in to Claude Code: run claude, then /login.'
@@ -308,6 +338,7 @@ export function activate(context: vscode.ExtensionContext): void {
       statusBar.updateConfig(cfg);
       dashboard.updateConfig(cfg);
       unloader.update(resolveClaudeDir(cfg), cfg.unload);
+      syncClaudeStatusLine();
       if (resolveProjectsDir(cfg) !== previousDir) {
         scanner = new Scanner(resolveProjectsDir(cfg));
       }
