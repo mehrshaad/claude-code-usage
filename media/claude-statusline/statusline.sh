@@ -6,6 +6,8 @@
 # that was configured before the extension's (PREV_CMD in state.env), with the
 # same input, and prints its output unchanged. Then it adds one row: the 5-hour
 # limit, or the weekly limit when the account has no 5-hour window.
+# Claude Code's figures only move when this session gets a reply, so a reading
+# the extension took from the account in the last 5 minutes (live.env) wins.
 # Any failure leaves that part out. It always exits 0.
 
 dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -32,21 +34,42 @@ flat=$(printf '%s' "$input" | tr -d '\n\r')
 window() { printf '%s' "$flat" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p"; }
 number() { printf '%s' "$2" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\(-\{0,1\}[0-9][0-9.eE+-]*\).*/\1/p"; }
 
+now=$(date +%s)
+LIVE_AT=0
+LIVE_5H=''
+LIVE_5H_RESET=''
+LIVE_WEEK=''
+LIVE_WEEK_RESET=''
+[ -f "$dir/live.env" ] && . "$dir/live.env"
+
+# Prints "percent resets" for one window: the live reading while it is fresh and
+# its window has not reset, unless Claude Code reports more for the same window.
+pick() {
+  body=$(window "$1")
+  awk -v sp="$(number used_percentage "$body")" -v sr="$(number resets_at "$body")" \
+      -v lp="$2" -v lr="$3" -v at="$LIVE_AT" -v now="$now" 'BEGIN {
+    live = (lp != "" && now - at <= 300 && (lr == "" || lr + 0 > now + 0))
+    if (!live) { if (sp != "") print sp, (sr == "" ? 0 : sr); exit }
+    d = sr - lr; if (d < 0) d = -d
+    if (sp != "" && sr != "" && lr != "" && d < 300 && sp + 0 > lp + 0) print sp, sr
+    else print lp, (lr == "" ? 0 : lr)
+  }'
+}
+
 label=5h
-body=$(window five_hour)
-pct=$(number used_percentage "$body")
-if [ -z "$pct" ]; then
+got=$(pick five_hour "$LIVE_5H" "$LIVE_5H_RESET")
+if [ -z "$got" ]; then
   label=week
-  body=$(window seven_day)
-  pct=$(number used_percentage "$body")
+  got=$(pick seven_day "$LIVE_WEEK" "$LIVE_WEEK_RESET")
 fi
-[ -z "$pct" ] && exit 0
-resets=$(number resets_at "$body")
+[ -z "$got" ] && exit 0
+pct=${got% *}
+resets=${got#* }
 
 # The same meter the extension draws in the VS Code status bar. Styles drawn
 # from the extension's own icon font cannot render in a terminal: they fall
 # back to half-step blocks.
-awk -v pct="$pct" -v resets="${resets:-0}" -v now="$(date +%s)" -v style="$STYLE" \
+awk -v pct="$pct" -v resets="${resets:-0}" -v now="$now" -v style="$STYLE" \
     -v width="$WIDTH" -v warn="$WARN" -v danger="$DANGER" -v colors="$COLORS" -v label="$label" '
 function rep(s, n,   r) { r = ""; while (n-- > 0) r = r s; return r }
 function half(x) { return int(x + 0.5) }

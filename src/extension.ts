@@ -34,7 +34,15 @@ export function activate(context: vscode.ExtensionContext): void {
   // and settings change: it is idempotent and only writes when something differs.
   let statusLineState = 'not applied yet';
   let statusLineWarned = false;
+  // The account reading last handed to the meter row, so it is written once per fetch.
+  let liveAt: number | null | undefined = null;
+  const publishLive = () => {
+    if (!cfg.claudeStatusLine.enabled || report?.fetchedAt === liveAt) { return; }
+    liveAt = report?.fetchedAt;
+    try { claudeStatusLine.writeLive(resolveClaudeDir(cfg), report); } catch { /* the row falls back to Claude Code's own figures */ }
+  };
   const syncClaudeStatusLine = () => {
+    liveAt = null;
     const dir = resolveClaudeDir(cfg);
     try {
       statusLineState = cfg.claudeStatusLine.enabled
@@ -43,7 +51,8 @@ export function activate(context: vscode.ExtensionContext): void {
           width: cfg.statusBar.meterWidth,
           warn: cfg.statusBar.warnThreshold,
           danger: cfg.statusBar.dangerThreshold,
-          colors: cfg.statusBar.useColors
+          // Its own: the status bar's colour switch is about VS Code, and a full limit should show red here.
+          colors: true
         })
         : claudeStatusLine.remove(dir);
     } catch (e) {
@@ -75,10 +84,11 @@ export function activate(context: vscode.ExtensionContext): void {
    * token or a rate limit no longer drops the panel back to "not connected".
    */
   async function refreshAccount(force = true): Promise<void> {
-    if (cfg.source === 'transcripts') { report = undefined; return; }
+    if (cfg.source === 'transcripts') { report = undefined; publishLive(); return; }
     if (!force && Date.now() - lastAccountAt < ACCOUNT_MIN_INTERVAL_MS) { return; }
     lastAccountAt = Date.now();
     report = await api.refresh();
+    publishLive();
     const { lastError, consecutiveFailures } = api.status;
     if (lastError && consecutiveFailures === 1 && !apiWarned) {
       apiWarned = true;
