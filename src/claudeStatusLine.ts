@@ -27,8 +27,8 @@ const KEY = 'statusLine';
 const SCRIPT = process.platform === 'win32' ? 'statusline.ps1' : 'statusline.sh';
 /** Settings a previous status line may rely on; everything else in the object is ours. */
 const CARRIED = ['padding', 'refreshInterval', 'hideVimModeIndicator'];
-/** Without one, the countdown would only move when Claude Code has something else to report. */
-const DEFAULT_REFRESH_SECONDS = 60;
+/** Without one, the row would only change when Claude Code has something else to report. */
+const DEFAULT_REFRESH_SECONDS = 30;
 /** Styles drawn from the extension's icon font cannot render in a terminal. */
 const TERMINAL_STYLES = new Set(['halfblocks', 'blocks', 'bars', 'braille', 'ascii']);
 
@@ -178,6 +178,55 @@ function writeSettings(s: Settings, next: string): void {
   const tmp = `${s.file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, next, 'utf8');
   fs.renameSync(tmp, s.file);
+}
+
+// --- live reading ------------------------------------------------------------
+
+export interface LiveWindow { utilization: number; resetsAt: number | undefined }
+export interface LiveReading { fiveHour: LiveWindow | undefined; sevenDay: LiveWindow | undefined; fetchedAt: number }
+
+function writeAtomic(file: string, text: string): void {
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, text, 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+/**
+ * Claude Code passes the status line the limits from the session's own last
+ * reply, so an idle session would show a figure frozen while other sessions
+ * use the account. The script prefers this reading, the account's own, while
+ * it is minutes old. Without a reading (no account connected) the files go,
+ * and the script uses what Claude Code passes.
+ */
+export function writeLive(claudeDir: string, live: LiveReading | undefined): void {
+  const dir = path.join(claudeDir, DIR);
+  if (!fs.existsSync(path.join(dir, 'state.json'))) { return; }
+  const json = path.join(dir, 'live.json');
+  const env = path.join(dir, 'live.env');
+  if (!live) {
+    fs.rmSync(json, { force: true });
+    fs.rmSync(env, { force: true });
+    return;
+  }
+  const at = Math.floor(live.fetchedAt / 1000);
+  // Another VS Code window may have written a newer reading.
+  try { if ((JSON.parse(fs.readFileSync(json, 'utf8')).fetched_at ?? 0) > at) { return; } } catch { /* none yet */ }
+  const num = (n: number | undefined) => (typeof n === 'number' && Number.isFinite(n) ? n : undefined);
+  const secs = (ms: number | undefined) => (num(ms) === undefined ? undefined : Math.floor(ms! / 1000));
+  const win = (w: LiveWindow | undefined) => (w && num(w.utilization) !== undefined
+    ? { used_percentage: w.utilization, resets_at: secs(w.resetsAt) ?? null }
+    : null);
+  const five = win(live.fiveHour);
+  const week = win(live.sevenDay);
+  writeAtomic(json, JSON.stringify({ fetched_at: at, five_hour: five, seven_day: week }));
+  writeAtomic(env, [
+    `LIVE_AT=${at}`,
+    `LIVE_5H=${five?.used_percentage ?? ''}`,
+    `LIVE_5H_RESET=${five?.resets_at ?? ''}`,
+    `LIVE_WEEK=${week?.used_percentage ?? ''}`,
+    `LIVE_WEEK_RESET=${week?.resets_at ?? ''}`,
+    ''
+  ].join('\n'));
 }
 
 // --- install / remove ---------------------------------------------------------

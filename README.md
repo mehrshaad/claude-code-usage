@@ -107,13 +107,13 @@ The meter also shows inside Claude Code, in its status line: the row under the p
 5h █████▏░░░░  51% · 2h35m
 ```
 
-It shows the 5-hour limit, or the weekly limit (`week`) on accounts without a 5-hour window. It turns yellow and red at the status bar's warning and danger levels, and uses the status bar's meter style and width (styles drawn from the extension's own font fall back to half-step blocks in a terminal). The figures come from Claude Code itself, so they match `/usage`. They appear after the session's first reply, on Pro, Max and Ultra plans.
+It shows the 5-hour limit, or the weekly limit (`week`) on accounts without a 5-hour window. It turns yellow and red at the status bar's warning and danger levels (even with the status bar's colours off), and uses the status bar's meter style and width (styles drawn from the extension's own font fall back to half-step blocks in a terminal). The figures are the account's own, the same ones `/usage` shows, so the row keeps moving while the session sits idle and other sessions use the limit. The extension passes on its latest reading, taken every minute (`claudeUsage.apiPollSeconds`); without a reading less than 5 minutes old (VS Code closed, or no account connected), the row shows the figures Claude Code passes, which only move when that session gets a reply. Claude Code refreshes the row every 30 seconds. Pro, Max and Ultra plans.
 
 It is on by default. Turn it off with **Show in Claude Code** in the settings panel, or `claudeUsage.claudeStatusLine.enabled`.
 
 How it fits in:
 
-- **It writes one setting.** The extension sets `statusLine` in `~/.claude/settings.json` to a small script it keeps in `~/.claude/claude-code-meter/`. Only that entry changes; the rest of the file stays byte for byte as it was.
+- **It writes one setting.** The extension sets `statusLine` in `~/.claude/settings.json` to a small script it keeps in `~/.claude/claude-code-meter/`, next to its latest reading (`live.json`). Only that entry changes; the rest of the file stays byte for byte as it was.
 - **Your status line keeps working.** If you already had one, the script runs it first with exactly the same input and shows its output unchanged, then adds the meter below it.
 - **Off puts it back.** Turning the setting off, or uninstalling the extension, restores the status line you had before, byte for byte, or removes the entry if there was none.
 - **Something else can take over.** If another tool replaces the status line later, the extension leaves it alone when turned off, and wraps the new one the next time VS Code starts with the setting on.

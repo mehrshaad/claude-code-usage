@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.1
+
+**The meter in Claude Code keeps up while the session is idle.** Claude Code
+only updates the limit figures it passes to its status line when that session
+gets a reply, so an idle session showed a figure frozen while other sessions,
+or the desktop app, used the account. The row now shows the extension's own
+account reading, taken every minute, while it is less than 5 minutes old, and
+appears from the start of a session instead of after its first reply. With
+VS Code closed it falls back to Claude Code's figures. The row refreshes every
+30 seconds instead of 60.
+
+**The row turns red near the limit even with the status bar's colours off.**
+It took `claudeUsage.statusBar.useColors` from the VS Code status bar, so a
+full limit stayed grey. It now turns yellow and red at the warning and danger
+levels regardless.
+
 ## 0.14.0
 
 **The meter shows inside Claude Code.** Claude Code's status line, the row

@@ -4,7 +4,7 @@ import * as assert from 'assert';
 import * as cp from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { commandFor, findTopLevel, install, isOurs, remove, withStatusLine } from '../src/claudeStatusLine';
+import { commandFor, findTopLevel, install, isOurs, remove, withStatusLine, writeLive } from '../src/claudeStatusLine';
 
 const [source, scratch] = process.argv.slice(2);
 const media = path.join(__dirname, '..', 'media', 'claude-statusline');
@@ -27,7 +27,7 @@ const before = JSON.parse(original);
 assert.strictEqual(install(a, media, opts), 'on, below the status line that was already set');
 const after = json(a);
 assert.ok(isOurs(after.statusLine));
-assert.strictEqual(after.statusLine.refreshInterval, 60);
+assert.strictEqual(after.statusLine.refreshInterval, 30);
 const { statusLine: _x, ...restAfter } = after; const { statusLine: prevLine, ...restBefore } = before;
 assert.deepStrictEqual(restAfter, restBefore); ok('other settings untouched');
 assert.deepStrictEqual(Object.keys(after), Object.keys(before)); ok('key order kept');
@@ -104,5 +104,26 @@ ok('a statusLine between other keys deletes cleanly');
 const nested = '{"a": {"statusLine": 1}, "statusLine": {"command": "z"}}';
 assert.strictEqual(JSON.parse(withStatusLine(nested, '5')).a.statusLine, 1); assert.strictEqual(JSON.parse(withStatusLine(nested, '5')).statusLine, 5);
 ok('a nested statusLine key is never touched');
+
+{
+  const lv = fresh('live', '{}');
+  const meter = path.join(lv, 'claude-code-meter');
+  const reading = (at: number, u: number) => ({ fiveHour: { utilization: u, resetsAt: 1_900_000_000_000 }, sevenDay: undefined, fetchedAt: at });
+  writeLive(lv, reading(1_800_000_000_000, 50));
+  assert.ok(!fs.existsSync(meter)); ok('no live reading is written while the meter is not installed');
+  install(lv, media, opts);
+  writeLive(lv, reading(1_800_000_000_000, 50));
+  const live = JSON.parse(fs.readFileSync(path.join(meter, 'live.json'), 'utf8'));
+  assert.deepStrictEqual(live, { fetched_at: 1_800_000_000, five_hour: { used_percentage: 50, resets_at: 1_900_000_000 }, seven_day: null });
+  assert.ok(fs.readFileSync(path.join(meter, 'live.env'), 'utf8').includes('LIVE_5H=50\nLIVE_5H_RESET=1900000000\nLIVE_WEEK=\n'));
+  ok('the live reading is written in seconds, as Claude Code passes them');
+  writeLive(lv, reading(1_799_999_000_000, 40));
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(meter, 'live.json'), 'utf8')).five_hour.used_percentage, 50);
+  ok('an older reading from another window does not replace a newer one');
+  writeLive(lv, undefined);
+  assert.ok(!fs.existsSync(path.join(meter, 'live.json')) && !fs.existsSync(path.join(meter, 'live.env'))); ok('no reading removes the live files');
+  writeLive(lv, reading(1_800_000_000_000, 50)); remove(lv);
+  assert.ok(!fs.existsSync(meter)); assert.strictEqual(read(lv), '{}'); ok('remove takes the live files with the folder');
+}
 
 console.log(`all ${n} passed`);

@@ -5,6 +5,8 @@
 # that was configured before the extension's (state.json "previous"), with the
 # same input, and prints its output unchanged. Then it adds one row: the 5-hour
 # limit, or the weekly limit when the account has no 5-hour window.
+# Claude Code's figures only move when this session gets a reply, so a reading
+# the extension took from the account in the last 5 minutes (live.json) wins.
 # Any failure leaves that part out. It always exits 0.
 
 $ErrorActionPreference = 'Stop'
@@ -107,12 +109,28 @@ function Format-Meter([double]$percent, [int]$width, [string]$style) {
   return $body
 }
 
-function Format-Row([string]$raw, $state) {
-  $limits = ($raw | ConvertFrom-Json).rate_limits
-  if (-not $limits) { return $null }
-  $label = '5h'; $window = $limits.five_hour
-  if ($null -eq $window -or $null -eq $window.used_percentage) { $label = 'week'; $window = $limits.seven_day }
-  if ($null -eq $window -or $null -eq $window.used_percentage) { return $null }
+# The live reading while it is fresh and its window has not reset, unless
+# Claude Code reports more for the same window.
+function Select-Window($fromClaude, $fromLive, [double]$liveAt, [double]$now) {
+  $claudeOk = $null -ne $fromClaude -and $null -ne $fromClaude.used_percentage
+  $liveOk = $null -ne $fromLive -and $null -ne $fromLive.used_percentage -and ($now - $liveAt) -le 300 -and
+    ($null -eq $fromLive.resets_at -or [double]$fromLive.resets_at -gt $now)
+  if (-not $liveOk) { if ($claudeOk) { return $fromClaude } else { return $null } }
+  if ($claudeOk -and $null -ne $fromClaude.resets_at -and $null -ne $fromLive.resets_at -and
+      [math]::Abs([double]$fromClaude.resets_at - [double]$fromLive.resets_at) -lt 300 -and
+      [double]$fromClaude.used_percentage -gt [double]$fromLive.used_percentage) { return $fromClaude }
+  return $fromLive
+}
+
+function Format-Row([string]$raw, $state, $live) {
+  $limits = $null
+  try { $limits = ($raw | ConvertFrom-Json).rate_limits } catch {}
+  $nowSec = [double][DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+  $liveAt = 0.0
+  if ($live -and $live.fetched_at) { $liveAt = [double]$live.fetched_at }
+  $label = '5h'; $window = Select-Window $limits.five_hour $live.five_hour $liveAt $nowSec
+  if ($null -eq $window) { $label = 'week'; $window = Select-Window $limits.seven_day $live.seven_day $liveAt $nowSec }
+  if ($null -eq $window) { return $null }
 
   $style = 'halfblocks'; $width = 10; $warn = 60; $danger = 85; $colors = $true
   if ($state) {
@@ -141,7 +159,9 @@ try {
   $state = $null
   try { $state = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'state.json'), $utf8) | ConvertFrom-Json } catch {}
   if ($state -and $state.previous) { try { Invoke-Previous $state $raw } catch {} }
-  try { $row = Format-Row $raw $state; if ($row) { $rows.Add($row) } } catch {}
+  $live = $null
+  try { $live = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'live.json'), $utf8) | ConvertFrom-Json } catch {}
+  try { $row = Format-Row $raw $state $live; if ($row) { $rows.Add($row) } } catch {}
 } catch {}
 
 if ($rows.Count -gt 0) {
